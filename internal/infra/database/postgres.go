@@ -22,9 +22,14 @@ func LoadDbConfigs() string {
 
 func Connect() *gorm.DB {
 	dsn := LoadDbConfigs()
-	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
+
+	db, err := gorm.Open(postgres.New(postgres.Config{
+		DSN:                  dsn,
+		PreferSimpleProtocol: true,
+	}), &gorm.Config{})
+
 	if err != nil {
-		log.Fatal("ocorreu um erro ao se conectar com o banco de dados")
+		log.Fatal("ocorreu um erro ao se conectar com o banco de dados: ", err)
 	}
 
 	return db
