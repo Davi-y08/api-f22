@@ -42,6 +42,20 @@ func (h *UserHandler) CreateUserHandler(w http.ResponseWriter, r *http.Request) 
 	})
 }
 
+func (h *UserHandler) GetAllUsersInSystem(w http.ResponseWriter, r *http.Request) error {
+	ctx := r.Context()
+
+	users, err := h.service.GetAllUsersInSystem(ctx)
+	if err != nil {
+		return err
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+
+	return json.NewEncoder(w).Encode(users)
+}
+
 func (h *UserHandler) MeHandler(w http.ResponseWriter, r *http.Request) error {
 	userID, err := middlewares.UserIDFromContext(r.Context())
 	if err != nil {
@@ -81,8 +95,8 @@ func (h *UserHandler) LoginHandler(w http.ResponseWriter, r *http.Request) error
 		Path:     "/",
 		MaxAge:   60 * 60 * 12,
 		HttpOnly: true,
-		SameSite: cookieSameSiteMode(),
-		Secure:   strings.EqualFold(os.Getenv("COOKIE_SECURE"), "true"),
+		SameSite: cookieSameSiteMode(r),
+		Secure:   shouldUseSecureCookie(r),
 	})
 
 	w.WriteHeader(http.StatusOK)
@@ -91,13 +105,30 @@ func (h *UserHandler) LoginHandler(w http.ResponseWriter, r *http.Request) error
 	})
 }
 
-func cookieSameSiteMode() http.SameSite {
+func cookieSameSiteMode(r *http.Request) http.SameSite {
 	switch strings.ToLower(strings.TrimSpace(os.Getenv("COOKIE_SAMESITE"))) {
 	case "none":
 		return http.SameSiteNoneMode
 	case "strict":
 		return http.SameSiteStrictMode
-	default:
+	case "lax":
 		return http.SameSiteLaxMode
+	default:
+		if shouldUseSecureCookie(r) {
+			return http.SameSiteNoneMode
+		}
+
+		return http.SameSiteLaxMode
+	}
+}
+
+func shouldUseSecureCookie(r *http.Request) bool {
+	switch strings.ToLower(strings.TrimSpace(os.Getenv("COOKIE_SECURE"))) {
+	case "true":
+		return true
+	case "false":
+		return false
+	default:
+		return r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https")
 	}
 }

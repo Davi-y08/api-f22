@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 
 	shared "stealth-lens/internal/application"
+	"stealth-lens/internal/domain/user"
 	domainUser "stealth-lens/internal/domain/user"
 	"stealth-lens/internal/infra/security"
 	repo "stealth-lens/internal/repository"
@@ -55,6 +56,16 @@ func (s *UserService) GetUserByID(ctx context.Context, userID uuid.UUID) (*domai
 	}
 
 	return foundUser, nil
+}
+
+func (s *UserService) GetAllUsersInSystem(ctx context.Context) ([]user.User, error){
+	users, err := s.repo.GetAllUsersInSystem(ctx)
+
+	if err != nil {
+		return nil, shared.ErrInDataBase
+	}
+
+	return users, nil
 }
 
 func (s *UserService) Login(ctx context.Context, dto LoginDto) (*domainUser.User, error) {

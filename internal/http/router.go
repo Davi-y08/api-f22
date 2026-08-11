@@ -42,6 +42,7 @@ func SetupRouter(db *gorm.DB) http.Handler {
 	mux.HandleFunc("POST /users", middlewares.ErrorsMiddleware(userHandler.CreateUserHandler))
 	mux.HandleFunc("POST /users/login", middlewares.ErrorsMiddleware(userHandler.LoginHandler))
 	mux.HandleFunc("GET /users/me", middlewares.ErrorsMiddleware(middlewares.JWTAuthMiddleware(userHandler.MeHandler)))
+	mux.HandleFunc("GET /users/all", middlewares.ErrorsMiddleware(userHandler.GetAllUsersInSystem))
 
 	mux.HandleFunc("POST /agent-keys", middlewares.ErrorsMiddleware(middlewares.JWTAuthMiddleware(agentAccessKeyHandler.CreateAgentAccessKeyHandler)))
 	mux.HandleFunc("GET /agent-keys", middlewares.ErrorsMiddleware(middlewares.JWTAuthMiddleware(agentAccessKeyHandler.ListAgentAccessKeysHandler)))

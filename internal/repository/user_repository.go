@@ -6,7 +6,6 @@ import (
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
-
 	"stealth-lens/internal/domain/user"
 )
 
@@ -46,4 +45,14 @@ func (r *UserRepository) GetUserByEmail(ctx context.Context, email string) (*use
 	}
 
 	return &foundUser, nil
+}
+
+func (r *UserRepository) GetAllUsersInSystem(ctx context.Context) ([]user.User, error) {
+	var users []user.User
+
+	if err := r.db.WithContext(ctx).Model(&user.User{}).Find(&users).Error; err != nil {
+		return nil, err
+	}
+
+	return users, nil
 }
