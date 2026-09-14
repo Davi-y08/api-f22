@@ -7,6 +7,7 @@ import (
 	domainAgent "stealth-lens/internal/domain/agent"
 	domainCamera "stealth-lens/internal/domain/camera"
 	domainDetection "stealth-lens/internal/domain/detection"
+	domainNotification "stealth-lens/internal/domain/notification"
 	domainUser "stealth-lens/internal/domain/user"
 	"stealth-lens/internal/httpx"
 )
@@ -62,9 +63,24 @@ func MapErrorsDetectionEvent(err error) *httpx.AppError {
 	switch {
 	case errors.Is(err, domainDetection.ErrDetectionEventInvalidData):
 		return httpx.BadRequest(err)
+	case errors.Is(err, domainDetection.ErrDetectionEventNotFound):
+		return httpx.NotFound(err)
 	case errors.Is(err, shared.ErrInDataBase):
 		return httpx.Internal(err)
 	default:
 		return httpx.Internal(errors.New("erro interno -> detection event"))
+	}
+}
+
+func MapErrorsNotificationDevice(err error) *httpx.AppError {
+	switch {
+	case errors.Is(err, domainNotification.ErrNotificationDeviceInvalidData):
+		return httpx.BadRequest(err)
+	case errors.Is(err, domainNotification.ErrNotificationDeviceNotFound):
+		return httpx.NotFound(err)
+	case errors.Is(err, shared.ErrInDataBase):
+		return httpx.Internal(err)
+	default:
+		return httpx.Internal(errors.New("erro interno -> notification device"))
 	}
 }

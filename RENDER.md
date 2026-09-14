@@ -15,6 +15,11 @@ JWT_SECRET_KEY=uma-chave-grande-e-secreta
 CORS_ALLOWED_ORIGINS=https://seu-front.vercel.app
 COOKIE_SECURE=true
 COOKIE_SAMESITE=none
+PUBLIC_API_BASE_URL=https://api-f22.onrender.com
+EXPO_PUSH_ENABLED=true
+EXPO_PUSH_ENDPOINT=
+EXPO_PUSH_ACCESS_TOKEN=
 ```
 
 O Render injeta a variavel `PORT`; a API ja usa essa porta automaticamente.
+As tabelas novas e as colunas de snapshot/notificacao sao aplicadas pelo `AutoMigrate` ao iniciar a API.

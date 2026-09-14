@@ -99,9 +99,10 @@ func (h *UserHandler) LoginHandler(w http.ResponseWriter, r *http.Request) error
 		Secure:   shouldUseSecureCookie(r),
 	})
 
-	w.WriteHeader(http.StatusOK)
-	return json.NewEncoder(w).Encode(map[string]string{
-		"message": "login realizado com sucesso",
+	return json.NewEncoder(w).Encode(map[string]any{
+		"message":      "login realizado com sucesso",
+		"access_token": token,
+		"user":         loggedUser,
 	})
 }
 

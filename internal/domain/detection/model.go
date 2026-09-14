@@ -27,6 +27,12 @@ type DetectionEvent struct {
 	FrameSize        string         `json:"frame_size,omitempty" gorm:"type:text"`
 	Zone             *string        `json:"zone,omitempty" gorm:"size:120"`
 	SnapshotPath     *string        `json:"snapshot_path,omitempty" gorm:"size:512"`
+	SnapshotMimeType string         `json:"snapshot_mime_type,omitempty" gorm:"size:120"`
+	SnapshotFilename string         `json:"snapshot_filename,omitempty" gorm:"size:220"`
+	SnapshotSize     int64          `json:"snapshot_size,omitempty"`
+	SnapshotData     []byte         `json:"-" gorm:"type:bytea"`
+	SnapshotToken    string         `json:"-" gorm:"size:64;index"`
+	SnapshotURL      string         `json:"snapshot_url,omitempty" gorm:"-"`
 	Metadata         string         `json:"metadata,omitempty" gorm:"type:text"`
 	OccurredAt       time.Time      `json:"occurred_at" gorm:"index;not null"`
 	CreatedAt        time.Time      `json:"created_at"`

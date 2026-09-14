@@ -6,6 +6,7 @@ import (
 	agentKeyApp "stealth-lens/internal/application/agentkey"
 	cameraApp "stealth-lens/internal/application/camera"
 	detectionApp "stealth-lens/internal/application/detection"
+	notificationApp "stealth-lens/internal/application/notification"
 	userApp "stealth-lens/internal/application/user"
 	"stealth-lens/internal/http/handlers"
 	"stealth-lens/internal/http/middlewares"
@@ -30,8 +31,12 @@ func SetupRouter(db *gorm.DB) http.Handler {
 	agentAccessKeyService := agentKeyApp.NewAgentAccessKeyService(agentAccessKeyRepo)
 	agentAccessKeyHandler := handlers.NewAgentAccessKeyHandler(agentAccessKeyService)
 
+	notificationDeviceRepo := repo.NewNotificationDeviceRepository(db)
+	notificationDeviceService := notificationApp.NewNotificationDeviceService(notificationDeviceRepo, notificationApp.NewExpoPushSender())
+	notificationDeviceHandler := handlers.NewNotificationDeviceHandler(notificationDeviceService)
+
 	detectionEventRepo := repo.NewDetectionEventRepository(db)
-	detectionEventService := detectionApp.NewDetectionEventService(detectionEventRepo, cameraRepo)
+	detectionEventService := detectionApp.NewDetectionEventService(detectionEventRepo, cameraRepo, notificationDeviceService)
 	detectionEventHandler := handlers.NewDetectionEventHandler(detectionEventService)
 
 	mux.HandleFunc("GET /ping", func(w http.ResponseWriter, r *http.Request) {
@@ -55,6 +60,11 @@ func SetupRouter(db *gorm.DB) http.Handler {
 	mux.HandleFunc("DELETE /cameras/{id}", middlewares.ErrorsMiddleware(middlewares.JWTAuthMiddleware(cameraHandler.DeleteCameraHandler)))
 
 	mux.HandleFunc("GET /events", middlewares.ErrorsMiddleware(middlewares.JWTAuthMiddleware(detectionEventHandler.ListDetectionEventsHandler)))
+	mux.HandleFunc("GET /events/{id}/snapshot", middlewares.ErrorsMiddleware(middlewares.JWTAuthMiddleware(detectionEventHandler.GetDetectionEventSnapshotHandler)))
+	mux.HandleFunc("GET /public/events/{id}/snapshot", middlewares.ErrorsMiddleware(detectionEventHandler.GetPublicDetectionEventSnapshotHandler))
+	mux.HandleFunc("POST /notification-devices", middlewares.ErrorsMiddleware(middlewares.JWTAuthMiddleware(notificationDeviceHandler.RegisterNotificationDeviceHandler)))
+	mux.HandleFunc("GET /notification-devices", middlewares.ErrorsMiddleware(middlewares.JWTAuthMiddleware(notificationDeviceHandler.ListNotificationDevicesHandler)))
+	mux.HandleFunc("DELETE /notification-devices/{id}", middlewares.ErrorsMiddleware(middlewares.JWTAuthMiddleware(notificationDeviceHandler.DisableNotificationDeviceHandler)))
 	mux.HandleFunc("POST /agent/cameras/sync", middlewares.ErrorsMiddleware(middlewares.AgentKeyAuthMiddleware(agentAccessKeyService, agentCameraHandler.SyncCamerasHandler)))
 	mux.HandleFunc("POST /agent/events", middlewares.ErrorsMiddleware(middlewares.AgentKeyAuthMiddleware(agentAccessKeyService, detectionEventHandler.CreateAgentDetectionEventHandler)))
 

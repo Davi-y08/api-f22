@@ -15,10 +15,15 @@ import (
 type DetectionEventService struct {
 	repo       *repo.DetectionEventRepository
 	cameraRepo *repo.CameraRepository
+	notifier   DetectionEventNotifier
 }
 
-func NewDetectionEventService(repo *repo.DetectionEventRepository, cameraRepo *repo.CameraRepository) *DetectionEventService {
-	return &DetectionEventService{repo: repo, cameraRepo: cameraRepo}
+type DetectionEventNotifier interface {
+	NotifyDetectionEvent(ctx context.Context, userID uuid.UUID, event *domainDetection.DetectionEvent)
+}
+
+func NewDetectionEventService(repo *repo.DetectionEventRepository, cameraRepo *repo.CameraRepository, notifier DetectionEventNotifier) *DetectionEventService {
+	return &DetectionEventService{repo: repo, cameraRepo: cameraRepo, notifier: notifier}
 }
 
 func (s *DetectionEventService) CreateFromAgent(ctx context.Context, userID uuid.UUID, dto AgentDetectionEventDto) (*domainDetection.DetectionEvent, error) {
@@ -38,6 +43,10 @@ func (s *DetectionEventService) CreateFromAgent(ctx context.Context, userID uuid
 		return nil, shared.ErrInDataBase
 	}
 
+	if s.notifier != nil {
+		s.notifier.NotifyDetectionEvent(ctx, userID, event)
+	}
+
 	return event, nil
 }
 
@@ -52,4 +61,40 @@ func (s *DetectionEventService) ListByUser(ctx context.Context, userID uuid.UUID
 	}
 
 	return events, nil
+}
+
+func (s *DetectionEventService) GetSnapshotByID(ctx context.Context, userID, eventID uuid.UUID) (*domainDetection.DetectionEvent, error) {
+	event, err := s.repo.GetDetectionEventByID(ctx, userID, eventID)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, domainDetection.ErrDetectionEventNotFound
+		}
+		return nil, shared.ErrInDataBase
+	}
+
+	if len(event.SnapshotData) == 0 {
+		return nil, domainDetection.ErrDetectionEventNotFound
+	}
+
+	return event, nil
+}
+
+func (s *DetectionEventService) GetSnapshotByPublicToken(ctx context.Context, eventID uuid.UUID, token string) (*domainDetection.DetectionEvent, error) {
+	if eventID == uuid.Nil || token == "" {
+		return nil, domainDetection.ErrDetectionEventNotFound
+	}
+
+	event, err := s.repo.GetDetectionEventSnapshotByToken(ctx, eventID, token)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, domainDetection.ErrDetectionEventNotFound
+		}
+		return nil, shared.ErrInDataBase
+	}
+
+	if len(event.SnapshotData) == 0 {
+		return nil, domainDetection.ErrDetectionEventNotFound
+	}
+
+	return event, nil
 }

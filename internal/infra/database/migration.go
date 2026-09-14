@@ -6,6 +6,7 @@ import (
 	"stealth-lens/internal/domain/agent"
 	"stealth-lens/internal/domain/camera"
 	"stealth-lens/internal/domain/detection"
+	"stealth-lens/internal/domain/notification"
 	"stealth-lens/internal/domain/user"
 
 	"gorm.io/gorm"
@@ -16,7 +17,7 @@ func RunMigrations(db *gorm.DB) {
 		log.Fatal("erro ao habilitar extensao pgcrypto")
 	}
 
-	if err := db.AutoMigrate(&user.User{}, &agent.AgentAccessKey{}, &camera.Camera{}, &detection.DetectionEvent{}); err != nil {
+	if err := db.AutoMigrate(&user.User{}, &agent.AgentAccessKey{}, &camera.Camera{}, &detection.DetectionEvent{}, &notification.NotificationDevice{}); err != nil {
 		log.Fatal("erro ao executar migrations")
 	}
 }

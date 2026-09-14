@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strings"
 
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
@@ -18,14 +19,14 @@ const userIDContextKey contextKey = "user_id"
 
 func JWTAuthMiddleware(next AppHandler) AppHandler {
 	return func(w http.ResponseWriter, r *http.Request) error {
-		cookie, err := r.Cookie("access_token")
+		tokenValue, err := bearerOrCookieToken(r)
 		if err != nil {
 			return httpx.Unauthorized(errors.New("missing authentication token"))
 		}
 
 		claims := &jwt.RegisteredClaims{}
 		token, err := jwt.ParseWithClaims(
-			cookie.Value,
+			tokenValue,
 			claims,
 			func(token *jwt.Token) (interface{}, error) {
 				if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
@@ -48,6 +49,23 @@ func JWTAuthMiddleware(next AppHandler) AppHandler {
 		ctx := context.WithValue(r.Context(), userIDContextKey, userID)
 		return next(w, r.WithContext(ctx))
 	}
+}
+
+func bearerOrCookieToken(r *http.Request) (string, error) {
+	authHeader := strings.TrimSpace(r.Header.Get("Authorization"))
+	if strings.HasPrefix(strings.ToLower(authHeader), "bearer ") {
+		token := strings.TrimSpace(authHeader[len("Bearer "):])
+		if token != "" {
+			return token, nil
+		}
+	}
+
+	cookie, err := r.Cookie("access_token")
+	if err != nil || strings.TrimSpace(cookie.Value) == "" {
+		return "", errors.New("missing authentication token")
+	}
+
+	return strings.TrimSpace(cookie.Value), nil
 }
 
 func UserIDFromContext(ctx context.Context) (uuid.UUID, error) {
